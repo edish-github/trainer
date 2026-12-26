@@ -181,9 +181,11 @@ func (p *Status) unfinishedTrainJobs(ctx context.Context, _ client.Object) []rec
 	}
 	var requests []reconcile.Request
 	for i := range trainJobs.Items {
-		if !trainjob.IsTrainJobFinished(&trainJobs.Items[i]) {
-			requests = append(requests, reconcile.Request{NamespacedName: client.ObjectKeyFromObject(&trainJobs.Items[i])})
+		trainJob := &trainJobs.Items[i]
+		if trainjob.IsTrainJobFinished(trainJob) || !trainJob.DeletionTimestamp.IsZero() {
+			continue
 		}
+		requests = append(requests, reconcile.Request{NamespacedName: client.ObjectKeyFromObject(trainJob)})
 	}
 	return requests
 }

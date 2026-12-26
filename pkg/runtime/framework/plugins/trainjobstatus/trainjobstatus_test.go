@@ -677,11 +677,15 @@ func TestUnfinishedTrainJobs(t *testing.T) {
 	finished := func(conditionType string) metav1.Condition {
 		return metav1.Condition{Type: conditionType, Status: metav1.ConditionTrue}
 	}
+	deleting := utiltesting.MakeTrainJobWrapper("ns-1", "deleting").Obj()
+	deleting.DeletionTimestamp = ptr.To(metav1.Now())
+	deleting.Finalizers = []string{metav1.FinalizerDeleteDependents}
 	cli := utiltesting.NewClientBuilder().WithObjects(
 		utiltesting.MakeTrainJobWrapper("ns-1", "running").Obj(),
 		utiltesting.MakeTrainJobWrapper("ns-2", "suspended").Suspend(true).Obj(),
 		utiltesting.MakeTrainJobWrapper("ns-1", "complete").Conditions(finished(trainer.TrainJobComplete)).Obj(),
 		utiltesting.MakeTrainJobWrapper("ns-1", "failed").Conditions(finished(trainer.TrainJobFailed)).Obj(),
+		deleting,
 	).Build()
 	p := &Status{client: cli, cfg: utiltesting.DefaultTestConfiguration()}
 
